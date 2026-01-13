@@ -1,0 +1,21 @@
+# Node
+node_modules/
+**/node_modules/
+
+# Logs
+npm-debug.log*
+pnpm-debug.log*
+
+# Local settings
+**/local.settings.json
+
+# VSCode
+.vscode/
+
+# build
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
