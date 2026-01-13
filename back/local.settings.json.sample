@@ -1,0 +1,11 @@
+```
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlq...;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "DB_CONN": "Server=localhost,1438;Database=mydb;User Id=sa;Password=P@ssw0rd;TrustServerCertificate=True;"
+  }
+}
+
+``` 

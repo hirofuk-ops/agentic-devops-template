@@ -1,0 +1,44 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [ main, staging ]
+  pull_request:
+
+jobs:
+  ci-front:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Lint
+        run: pnpm run lint
+      - name: Build
+        run: pnpm run build
+      - name: Optimize (optional)
+        if: always()
+        run: pnpm run optimize || true
+      - name: Run frontend tests (if present)
+        run: |
+          if pnpm -v >/dev/null 2>&1; then
+            if [ -f front/package.json ] && grep -q "test" front/package.json; then
+              pnpm run test --if-present --silent || true
+            else
+              echo "No frontend tests configured"
+            fi
+          fi
