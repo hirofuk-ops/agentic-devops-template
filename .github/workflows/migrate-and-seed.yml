@@ -1,0 +1,47 @@
+name: Migrate and Seed Database
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging
+
+jobs:
+  migrate-and-seed:
+    runs-on: ubuntu-latest
+    env:
+      DB_CONN: ${{ secrets.AZURE_SQL_CONN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mssql-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl apt-transport-https
+          curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
+          curl https://packages.microsoft.com/config/ubuntu/20.04/prod.list | sudo tee /etc/apt/sources.list.d/msprod.list
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y mssql-tools unixodbc-dev
+          echo 'export PATH="$PATH:/opt/mssql-tools/bin"' >> $GITHUB_ENV
+      - name: Check duplicates
+        run: |
+          /opt/mssql-tools/bin/sqlcmd -S "$DB_CONN" -i data/maintenance/check_duplicate_producttags.sql -W -s"," -h -1 > duplicates.csv || true
+          if [ -s duplicates.csv ]; then
+            echo "Duplicates found:" && cat duplicates.csv
+            echo "Exporting duplicates for review..."
+            # Save duplicates as artifact for review
+            mkdir -p artifacts
+            mv duplicates.csv artifacts/duplicates_before_cleanup.csv
+            echo "::warning::Duplicates exist. Failing job to require manual review."
+            exit 1
+          else
+            echo "No duplicates found. Proceeding."
+          fi
+      - name: Apply migrations
+        run: |
+          for f in data/migrations/*.sql; do
+            echo "Applying $f"
+            /opt/mssql-tools/bin/sqlcmd -S "$DB_CONN" -i $f
+          done
+      - name: Run seeds and tests
+        run: |
+          pwsh -NoProfile -File data/run_seeds.ps1 -ConnectionString "$DB_CONN" -RunTests
